@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MEP scanner preview — no writes</title>
+<style>
+body{font:16px system-ui;margin:0;background:#f2f3f5;color:#222}main{max-width:440px;margin:auto;padding:16px}section{background:white;border:1px solid #ddd;border-radius:12px;margin:12px 0;padding:14px}button{font:inherit;display:block;width:100%;padding:12px;margin:8px 0;border:1px solid #aaa;border-radius:8px;background:white;color:#222;text-align:left}button[aria-pressed=true]{border:2px solid #315d91;background:#e9f2fc}button:disabled{opacity:.5}h1{font-size:20px}h2{font-size:18px}small{color:#555}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style></head><body><main>
+<h1>Mega Evolution Promos</h1><p><strong>Staging preview only.</strong> Synthetic card names and simulated recognition results. No camera, network requests, or inventory writes.</p>
+<section><h2>1. Simulated recognition</h2><div id="scans"></div></section>
+<section id="result" hidden><h2 id="card"></h2><small>Select the physical printing:</small><div id="variants"></div><button id="confirm" disabled>Preview add target</button><pre id="target" aria-live="polite"></pre></section>
+<script src="../../js/living-promo-adapter.js"></script><script src="./preview.js"></script></main></body></html>
