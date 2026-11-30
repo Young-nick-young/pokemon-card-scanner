@@ -11,3 +11,5 @@ test("reject wrong row, wrong column or unknown finish",()=>{let p=pkg();p.cards
 test("candidate plans do not authorize writes",()=>{const a=createAdapter(pkg());assert.equal(a.planSelection("mep-120","mep-120:holo").status,"PLAN_ONLY");assert.equal(a.add,undefined);assert.equal(a.undo,undefined);});
 
 test("wrong variant column rejected",()=>{const p=pkg();p.cards[0].printings[1].inventoryColumn=8;assert.throws(()=>createAdapter(p));});
+
+test("appended Worlds printing targets exact column",()=>{const p=pkg();p.cards.push(card(92,104,[["worlds-champion",61]]));const a=createAdapter(p);assert.equal(a.planSelection("mep-092","mep-092:worlds-champion").expectedColumn,61);});
