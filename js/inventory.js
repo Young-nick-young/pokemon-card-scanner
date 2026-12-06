@@ -434,26 +434,11 @@ function showInventoryToast(
    ONE JSONP WRITE ATTEMPT
 ===================================================== */
 
-let mepSessionKey = null;
-async function signMEPRequest(writeTarget,change,transactionId){
-  if(!window.crypto || !window.crypto.subtle) throw new Error("Secure MEP signing requires HTTPS.");
-  if(!mepSessionKey){
-    const key=window.prompt("Enter your private MEP device key (from Apps Script).");
-    if(!key || !/^[a-f0-9]{64}$/i.test(key.trim())) throw new Error("MEP device key is required.");
-    mepSessionKey=key.trim();
-  }
-  const encoder=new TextEncoder(),undoOf=String(writeTarget.undoOf||"");
-  const key=await window.crypto.subtle.importKey("raw",encoder.encode(mepSessionKey),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
-  const bytes=await window.crypto.subtle.sign("HMAC",key,encoder.encode(JSON.stringify(["mep-v1",transactionId,writeTarget.cardId,writeTarget.variantId,change,undoOf])));
-  return {signature:Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join(""),undoOf};
-}
-
-async function sendQuantityRequest(
+function sendQuantityRequest(
   writeTarget,
   change,
   transactionId
 ){
-  const mepAuth = writeTarget.setId === "mega-evolution-promos" ? await signMEPRequest(writeTarget,change,transactionId) : null;
 
   return new Promise(
     (resolve,reject)=>{
@@ -640,7 +625,7 @@ async function sendQuantityRequest(
         );
 
 
-      if(mepAuth){parameters.set("signature",mepAuth.signature);parameters.set("undoOf",mepAuth.undoOf);}
+      if(writeTarget.setId === "mega-evolution-promos"){parameters.set("undoOf",String(writeTarget.undoOf||""));}
       script.src =
         ACTIVE_SET.scriptUrl +
         "?" +
