@@ -44,7 +44,8 @@
       "packageData.variants"
     );
     const cards = requireArray(catalogue.cards,"packageData.cards");
-    if(Number.isInteger(setConfig.maxCard) && cards.length !== setConfig.maxCard){
+    const expectedRecords = setConfig.id === "mega-evolution-promos" ? setConfig.expectedRecords : setConfig.maxCard;
+    if(Number.isInteger(expectedRecords) && cards.length !== expectedRecords){
       throw new Error("Schema package card count does not match setConfig.maxCard");
     }
 
