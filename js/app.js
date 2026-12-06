@@ -355,6 +355,10 @@ function getVariantsForCard(card){
   const display =
     getActiveSetSchemaAdapter();
 
+  // Promo printings must always come from the approved catalogue.
+  if(ACTIVE_SET.id === "mega-evolution-promos"){
+    return display ? display.getCardVariants(card) : [];
+  }
 
   if(!display){
     return legacyVariants;
@@ -471,6 +475,12 @@ function renderVariantButtons(card){
 
   variantGrid.innerHTML = "";
 
+  if(ACTIVE_SET.id === "mega-evolution-promos" && variants.length === 0){
+    const message = document.createElement("div");
+    message.textContent = "Printing under review — inventory addition unavailable.";
+    variantGrid.appendChild(message);
+    return;
+  }
 
   variants.forEach(variant=>{
 
@@ -511,6 +521,11 @@ function renderVariantButtons(card){
 
 
 function showCard(card){
+
+  if(ACTIVE_SET.id === "mega-evolution-promos"){
+    if(inventoryWriteInProgress) return;
+    resetInventoryAddControls();
+  }
 
   currentCard = card;
 
