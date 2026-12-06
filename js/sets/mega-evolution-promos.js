@@ -9,7 +9,7 @@ const SET_MEGA_EVOLUTION_PROMOS = Object.freeze({
   maxCard: 131,
   expectedRecords: 118,
   imageSet: null,
-  scriptUrl: null,
+  scriptUrl: "https://script.google.com/a/macros/ikns.edu.bh/s/AKfycbxzaDPrnUX_a8P7UXxAQ-lWCCbJ9RG_kiXzvUfERWk41cCDhdY5yIr8S1PK9CAD10vv/exec",
   inventorySetIdParam: true,
   variants: [],
   dynamicVariants: false,
