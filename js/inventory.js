@@ -10,6 +10,11 @@ function receiveCards(data){
 
     }
 
+    if(ACTIVE_SET.id === "ascended-heroes" && ACTIVE_SET.canonicalSheetInventory === true){
+      const keys = ["normal","reverse-holo","special-reverse","holo"];
+      if(data.length !== 295 || data.reduce((sum,card) => sum + (Array.isArray(card.variants) ? card.variants.length : 0),0) !== 613 || data.some((card,i) => card.setCode !== "ASC" || card.number !== i+1 || card.cardId !== "asc-"+String(i+1).padStart(3,"0") || !Array.isArray(card.variants) || !card.variants.length || new Set(card.variants.map(v=>v.key)).size !== card.variants.length || card.variants.some(v=>!keys.includes(v.key)||typeof v.label !== "string"||!v.label.trim()))) throw new Error("Ascended Heroes catalogue mismatch.");
+    }
+
     cards = data;
     cardMap = {};
 
@@ -1389,7 +1394,7 @@ async function undoLastAdd(){
   try{
 
     await addQuantity(
-      (itemToUndo.writeTarget?.setId === "mega-evolution-promos" ? {...itemToUndo.writeTarget,undoOf:itemToUndo.transactionId} : itemToUndo.writeTarget) ||
+      (["mega-evolution-promos","ascended-heroes"].includes(itemToUndo.writeTarget?.setId) ? {...itemToUndo.writeTarget,undoOf:itemToUndo.transactionId} : itemToUndo.writeTarget) ||
         window
           .InventoryRequestContract
           .createLegacyWriteTarget(
