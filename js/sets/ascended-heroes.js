@@ -37,13 +37,14 @@ const ASCENDED_HEROES = {
       card.variants.length > 0
     ) {
 
-      return card.variants;
+      const columns = {normal:7, reverse:8, special:9, holo:10};
+      return card.variants.filter(v => v && typeof v === "object" &&
+        Object.prototype.hasOwnProperty.call(columns,v.key) &&
+        v.column === columns[v.key] && typeof v.label === "string" && v.label.trim());
 
     }
 
-    return [
-      "Other"
-    ];
+    return [];
 
   }
 
