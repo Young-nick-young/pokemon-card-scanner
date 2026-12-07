@@ -28,6 +28,8 @@ const ASCENDED_HEROES = {
   */
 
   dynamicVariants: true,
+  inventorySetIdParam: true,
+  canonicalSheetInventory: true,
 
   getVariants(card) {
 
@@ -41,9 +43,7 @@ const ASCENDED_HEROES = {
 
     }
 
-    return [
-      "Other"
-    ];
+    return [];
 
   }
 
