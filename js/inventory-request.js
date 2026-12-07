@@ -57,6 +57,7 @@
       }
 
       return Boolean(
+        (activeSet.id === "ascended-heroes" && activeSet.canonicalSheetInventory === true) ||
         typeof activeSet.schemaPackageUrl === "string" &&
         activeSet.schemaPackageUrl.trim()
       );
@@ -91,6 +92,14 @@
 
       if(!usesCanonicalSchemaInventory(activeSet)){
         return createLegacyWriteTarget(row,variant);
+      }
+
+      if(activeSet.id === "ascended-heroes" && activeSet.canonicalSheetInventory === true){
+        const id = card && card.cardId;
+        if(!/^asc-\d{3}$/.test(id || "") || Number(id.slice(4)) < 1 || Number(id.slice(4)) > 295 || Number(card.number) !== Number(id.slice(4)) || card.setCode !== "ASC") throw new Error("Invalid Ascended Heroes card identity.");
+        const allowed = ["normal","reverse-holo","special-reverse","holo"];
+        if(!allowed.includes(variant) || !Array.isArray(card.variants) || !card.variants.some(v => v && v.key === variant)) throw new Error("Unapproved Ascended Heroes printing.");
+        return Object.freeze({mode:"canonical",setId:activeSet.id,cardId:id,variantId:variant});
       }
 
       const resolvedAdapter = resolveSchemaAdapter(
@@ -171,6 +180,7 @@
           "variantId"
         );
         parameters.quantityDelta = String(delta);
+        if(writeTarget.setId === "ascended-heroes") parameters.undoOf = delta < 0 ? requireNonEmptyString(writeTarget.undoOf,"original Add transaction ID") : "";
         return parameters;
       }
 
