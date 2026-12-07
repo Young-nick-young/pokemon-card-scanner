@@ -355,6 +355,9 @@ function getVariantsForCard(card){
   const display =
     getActiveSetSchemaAdapter();
 
+  // ASC retains its approved named-pattern labels from the inventory route.
+  if(ACTIVE_SET.id === "ascended-heroes") return legacyVariants;
+
   // Promo printings must always come from the approved catalogue.
   if(ACTIVE_SET.id === "mega-evolution-promos"){
     return display ? display.getCardVariants(card) : [];
@@ -475,7 +478,7 @@ function renderVariantButtons(card){
 
   variantGrid.innerHTML = "";
 
-  if(ACTIVE_SET.id === "mega-evolution-promos" && variants.length === 0){
+  if(["mega-evolution-promos","ascended-heroes"].includes(ACTIVE_SET.id) && variants.length === 0){
     const message = document.createElement("div");
     message.textContent = "Printing under review — inventory addition unavailable.";
     variantGrid.appendChild(message);
