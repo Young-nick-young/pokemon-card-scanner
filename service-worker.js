@@ -1,4 +1,4 @@
-const CACHE_NAME = "tcg-scanner-v29-f09-pending-display";
+const CACHE_NAME = "tcg-scanner-v30-f09-verified-recovery";
 
 const APP_FILES = [
   "/pokemon-card-scanner/",
