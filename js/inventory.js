@@ -179,7 +179,55 @@ const inventoryAddToast =
    TRANSACTION ID
 ===================================================== */
 
+// F09 protocol marker is not a secret or an authentication credential.
+function usesF09InventoryProtocol(setId){
+  return ["mega-evolution","phantasmal-flames","perfect-order",
+    "chaos-rising","pitch-black","delta-reign","30th-celebration","30th-c"].includes(setId);
+}
+
+const F09_PENDING_WRITE_KEY = "pokemon-scanner-f09-pending-v1";
+
+function prepareF09Write(setId,writeTarget,change,transactionId){
+  if(!usesF09InventoryProtocol(setId)) return transactionId;
+  if(!/^f09-[A-Za-z0-9_-]{16,124}$/.test(transactionId)){
+    throw new Error("Refresh scanner before inventory update.");
+  }
+  if(writeTarget.mode === "canonical" && writeTarget.setId !== setId){
+    throw new Error("Inventory target does not match selected set.");
+  }
+  const fingerprint = JSON.stringify([setId,writeTarget.mode,
+    writeTarget.cardId || writeTarget.row,writeTarget.variantId || writeTarget.variant,
+    change,writeTarget.undoOf || ""]);
+  const existing = window.localStorage.getItem(F09_PENDING_WRITE_KEY);
+  if(existing){
+    const pending = JSON.parse(existing);
+    if(pending.fingerprint !== fingerprint ||
+       !/^f09-[A-Za-z0-9_-]{16,124}$/.test(pending.transactionId)){
+      throw new Error("Unconfirmed inventory update: check the previous transaction before adding another card.");
+    }
+    if(!window.confirm("A previous identical inventory update was not confirmed. Retry that same transaction (not a new Add/Undo)?")){
+      throw new Error("Unconfirmed transaction retained.");
+    }
+    return pending.transactionId;
+  }
+  window.localStorage.setItem(F09_PENDING_WRITE_KEY,JSON.stringify({fingerprint,transactionId}));
+  return transactionId;
+}
+
+function completeF09Write(setId,transactionId,result){
+  if(!usesF09InventoryProtocol(setId)) return;
+  if(!result || result.transactionId !== transactionId){
+    throw new Error("Unconfirmed inventory transaction response.");
+  }
+  const pending=JSON.parse(window.localStorage.getItem(F09_PENDING_WRITE_KEY)||"null");
+  if(!pending || pending.transactionId!==transactionId){
+    throw new Error("Pending inventory transaction changed; stop for reconciliation.");
+  }
+  window.localStorage.removeItem(F09_PENDING_WRITE_KEY);
+}
+
 function createTransactionId(){
+  const prefix = usesF09InventoryProtocol(ACTIVE_SET && ACTIVE_SET.id) ? "f09-" : "";
 
   if(
     window.crypto &&
@@ -187,12 +235,12 @@ function createTransactionId(){
       "function"
   ){
 
-    return window.crypto.randomUUID();
+    return prefix + window.crypto.randomUUID();
 
   }
 
   return (
-    Date.now().toString(36) +
+    prefix + Date.now().toString(36) +
     "-" +
     Math.random()
       .toString(36)
@@ -630,7 +678,7 @@ function sendQuantityRequest(
         );
 
 
-      if(writeTarget.setId === "mega-evolution-promos"){parameters.set("undoOf",String(writeTarget.undoOf||""));}
+      if(writeTarget.setId === "mega-evolution-promos" || usesF09InventoryProtocol(writeTarget.setId)){parameters.set("undoOf",String(writeTarget.undoOf||""));}
       script.src =
         ACTIVE_SET.scriptUrl +
         "?" +
@@ -676,9 +724,8 @@ async function addQuantity(
     Every retry must reuse this exact ID.
   */
 
-  const safeTransactionId =
-    transactionId ||
-    createTransactionId();
+  const writeSetId=ACTIVE_SET.id;
+  const safeTransactionId=prepareF09Write(writeSetId,writeTarget,change,transactionId || createTransactionId());
 
 
   let lastError = null;
@@ -720,6 +767,7 @@ async function addQuantity(
       }
 
 
+      if(ACTIVE_SET.id !== writeSetId) throw new Error("Selected set changed; inventory update stopped.");
       const result =
         await sendQuantityRequest(
           writeTarget,
@@ -728,7 +776,8 @@ async function addQuantity(
         );
 
 
-      return result;
+      completeF09Write(writeSetId,safeTransactionId,result);
+      return usesF09InventoryProtocol(writeSetId) ? {...result,transactionId:safeTransactionId} : result;
 
 
     }catch(error){
@@ -1066,7 +1115,7 @@ async function confirmInventoryAdd(){
         quantity,
 
       transactionId:
-        transactionId,
+        usesF09InventoryProtocol(writeTarget.setId) ? result.transactionId : transactionId,
 
       writeTarget:
         writeTarget
@@ -1394,7 +1443,7 @@ async function undoLastAdd(){
   try{
 
     await addQuantity(
-      (["mega-evolution-promos","ascended-heroes"].includes(itemToUndo.writeTarget?.setId) ? {...itemToUndo.writeTarget,undoOf:itemToUndo.transactionId} : itemToUndo.writeTarget) ||
+      ((["mega-evolution-promos","ascended-heroes"].includes(itemToUndo.writeTarget?.setId) || usesF09InventoryProtocol(itemToUndo.writeTarget?.setId)) ? {...itemToUndo.writeTarget,undoOf:itemToUndo.transactionId} : itemToUndo.writeTarget) ||
         window
           .InventoryRequestContract
           .createLegacyWriteTarget(
