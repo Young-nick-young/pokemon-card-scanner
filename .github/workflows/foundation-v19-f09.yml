@@ -1,0 +1,16 @@
+name: V19 staged frontend regressions
+on:
+  push:
+    branches: [staging/foundation-v19-f09]
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node --check js/inventory.js
+      - run: node --test tests/*.test.js
