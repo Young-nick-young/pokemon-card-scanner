@@ -274,8 +274,16 @@ async function acknowledgeVerifiedF09Undo(){
     return true;
   }catch(e){return false;}
 }
+// Recovery must run on a blocked Add/Undo as well as a fresh page load.
+let f09RecoveryInProgress=false;
 async function checkF09PendingOnStartup(){
-  if(!(await acknowledgeVerifiedF09Undo())) showF09PendingDetails();
+  if(f09RecoveryInProgress) return false;
+  f09RecoveryInProgress=true;
+  try{
+    if(await acknowledgeVerifiedF09Undo()) return true;
+    showF09PendingDetails();
+    return false;
+  }finally{f09RecoveryInProgress=false;}
 }
 
 function createTransactionId(){
@@ -1261,7 +1269,11 @@ async function confirmInventoryAdd(){
 
     status.textContent =
       describeF09WriteFailure(error);
-    showF09PendingDetails();
+    if(await checkF09PendingOnStartup()){
+      status.textContent = "Previous Undo confirmed. Tap Add again to continue.";
+      updateConfirmAddButton();
+      return;
+    }
 
 
     showInventoryToast(
@@ -1568,7 +1580,11 @@ async function undoLastAdd(){
 
     status.textContent =
       describeF09WriteFailure(error);
-    showF09PendingDetails();
+    if(await checkF09PendingOnStartup()){
+      status.textContent = "Previous Undo confirmed. Tap Add again to continue.";
+      updateConfirmAddButton();
+      return;
+    }
 
 
     showInventoryToast(
@@ -1592,4 +1608,4 @@ setInventoryQuantity(
 updateConfirmAddButton();
 
 // Show retained pending details on reopening without sending a write.
-window.addEventListener('load',checkF09PendingOnStartup,{once:true});
+window.addEventListener('pageshow',checkF09PendingOnStartup);
