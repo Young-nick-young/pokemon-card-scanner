@@ -238,6 +238,21 @@ function describeF09WriteFailure(error){
   }catch(e){return message+" | Pending record needs review.";}
 }
 
+// Native dialog avoids the intentionally single-line scanner status clipping.
+function readF09PendingDetails(){
+  const raw=window.localStorage.getItem(F09_PENDING_WRITE_KEY);
+  if(!raw) return null;
+  try{
+    const p=JSON.parse(raw), f=JSON.parse(p.fingerprint);
+    if(!Array.isArray(f)||f.length!==6||!usesF09InventoryProtocol(f[0])||!/^f09-[A-Za-z0-9_-]{16,124}$/.test(p.transactionId)) return "Pending record needs review.";
+    return ["Set: "+f[0],"Card: "+f[2],"Variant: "+f[3],"Change: "+f[4],"Transaction: "+p.transactionId,"Undo of: "+(f[5]||"none")].join("\n");
+  }catch(e){return "Pending record needs review.";}
+}
+function showF09PendingDetails(){
+  const detail=readF09PendingDetails();
+  if(detail) window.alert("Pending inventory update (read only). Screenshot this message. Do not retry yet.\n\n"+detail);
+}
+
 function createTransactionId(){
   const prefix = usesF09InventoryProtocol(ACTIVE_SET && ACTIVE_SET.id) ? "f09-" : "";
 
@@ -1221,6 +1236,7 @@ async function confirmInventoryAdd(){
 
     status.textContent =
       describeF09WriteFailure(error);
+    showF09PendingDetails();
 
 
     showInventoryToast(
@@ -1527,6 +1543,7 @@ async function undoLastAdd(){
 
     status.textContent =
       describeF09WriteFailure(error);
+    showF09PendingDetails();
 
 
     showInventoryToast(
@@ -1548,3 +1565,6 @@ setInventoryQuantity(
 );
 
 updateConfirmAddButton();
+
+// Show retained pending details on reopening without sending a write.
+window.addEventListener('load',showF09PendingDetails,{once:true});
