@@ -226,6 +226,18 @@ function completeF09Write(setId,transactionId,result){
   window.localStorage.removeItem(F09_PENDING_WRITE_KEY);
 }
 
+// Show the actual failure and the retained transaction identity; never clear it here.
+function describeF09WriteFailure(error){
+  const message=String(error && error.message || "Inventory update failed.").slice(0,240);
+  try{
+    const pending=JSON.parse(window.localStorage.getItem(F09_PENDING_WRITE_KEY)||"null");
+    if(!pending) return message;
+    const f=JSON.parse(pending.fingerprint);
+    if(!Array.isArray(f)||f.length!==6||!usesF09InventoryProtocol(f[0])||!/^f09-[A-Za-z0-9_-]{16,124}$/.test(pending.transactionId)) return message+" | Pending record needs review.";
+    return message+" | Pending: "+f[0]+" / "+f[2]+" / "+f[3]+" / "+f[4]+" / "+pending.transactionId;
+  }catch(e){return message+" | Pending record needs review.";}
+}
+
 function createTransactionId(){
   const prefix = usesF09InventoryProtocol(ACTIVE_SET && ACTIVE_SET.id) ? "f09-" : "";
 
@@ -1208,7 +1220,7 @@ async function confirmInventoryAdd(){
     */
 
     status.textContent =
-      "Could not confirm Sheet update";
+      describeF09WriteFailure(error);
 
 
     showInventoryToast(
@@ -1514,7 +1526,7 @@ async function undoLastAdd(){
 
 
     status.textContent =
-      "Could not confirm undo";
+      describeF09WriteFailure(error);
 
 
     showInventoryToast(
