@@ -253,6 +253,31 @@ function showF09PendingDetails(){
   if(detail) window.alert("Pending inventory update (read only). Screenshot this message. Do not retry yet.\n\n"+detail);
 }
 
+// One-time reconciliation of the independently verified committed Undo.
+// Only its exact fingerprint and transaction ID hash can be acknowledged.
+// No network request, quantity change or journal mutation.
+async function acknowledgeVerifiedF09Undo(){
+  const raw=window.localStorage.getItem(F09_PENDING_WRITE_KEY);
+  if(!raw) return false;
+  try{
+    const p=JSON.parse(raw);
+    if(typeof p.fingerprint!=="string" || typeof p.transactionId!=="string") return false;
+    const bytes=new TextEncoder().encode(JSON.stringify([p.fingerprint,p.transactionId]));
+    const digest=await window.crypto.subtle.digest("SHA-256",bytes);
+    const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+    if(hash!=="5526820ec11a7e15e15ab1bb52d8d718246ef6904d7ea16d14fff3566964b73a") return false;
+    if(window.localStorage.getItem(F09_PENDING_WRITE_KEY)!==raw) return false;
+    if(!window.confirm("Your 30th Celebration Undo is already recorded and your quantity is correct. Remove only this confirmed pending record from the phone? No cards will be added or removed.")) return false;
+    if(window.localStorage.getItem(F09_PENDING_WRITE_KEY)!==raw) return false;
+    window.localStorage.removeItem(F09_PENDING_WRITE_KEY);
+    window.alert("Confirmed transaction reconciled. You can continue testing.");
+    return true;
+  }catch(e){return false;}
+}
+async function checkF09PendingOnStartup(){
+  if(!(await acknowledgeVerifiedF09Undo())) showF09PendingDetails();
+}
+
 function createTransactionId(){
   const prefix = usesF09InventoryProtocol(ACTIVE_SET && ACTIVE_SET.id) ? "f09-" : "";
 
@@ -1567,4 +1592,4 @@ setInventoryQuantity(
 updateConfirmAddButton();
 
 // Show retained pending details on reopening without sending a write.
-window.addEventListener('load',showF09PendingDetails,{once:true});
+window.addEventListener('load',checkF09PendingOnStartup,{once:true});
