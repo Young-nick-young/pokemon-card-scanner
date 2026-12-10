@@ -1,6 +1,7 @@
 const ASCENDED_HEROES = {
 
   id: "ascended-heroes",
+  inventoryProtocol: "asc",
 
   name: "Ascended Heroes",
 
@@ -20,7 +21,7 @@ const ASCENDED_HEROES = {
   imageSet: null,
 
   scriptUrl:
-    "https://script.google.com/a/macros/ikns.edu.bh/s/AKfycbxzaDPrnUX_a8P7UXxAQ-lWCCbJ9RG_kiXzvUfERWk41cCDhdY5yIr8S1PK9CAD10vv/exec",
+    MEGA_INVENTORY_SCRIPT_URL,
 
   /*
     Ascended Heroes uses card-specific

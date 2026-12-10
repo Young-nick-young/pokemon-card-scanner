@@ -1,5 +1,6 @@
 const PERFECT_ORDER = {
   id: "perfect-order",
+  inventoryProtocol: "f09",
   name: "Perfect Order",
   setCode: "POR",
   series: "Mega Evolution",
@@ -13,7 +14,7 @@ const PERFECT_ORDER = {
   // Use the same school-domain URL form as Ascended Heroes because
   // both sets live in this one Apps Script project/deployment.
   scriptUrl:
-    "https://script.google.com/a/macros/ikns.edu.bh/s/AKfycbxzaDPrnUX_a8P7UXxAQ-lWCCbJ9RG_kiXzvUfERWk41cCDhdY5yIr8S1PK9CAD10vv/exec",
+    MEGA_INVENTORY_SCRIPT_URL,
 
   // This deployment hosts multiple Mega Evolution sets, so the
   // inventory loader must identify the selected set on card-list reads.

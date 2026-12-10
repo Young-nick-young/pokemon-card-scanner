@@ -37,3 +37,6 @@ window.ScannerSetSelection =
 
 const UPLOAD_WIDTH = 360;
 const UPLOAD_HEIGHT = 483;
+
+// One existing Mega Evolution deployment, shared by its inventory sets.
+const MEGA_INVENTORY_SCRIPT_URL = "https://script.google.com/a/macros/ikns.edu.bh/s/AKfycbxzaDPrnUX_a8P7UXxAQ-lWCCbJ9RG_kiXzvUfERWk41cCDhdY5yIr8S1PK9CAD10vv/exec";

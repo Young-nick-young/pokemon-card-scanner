@@ -1,5 +1,6 @@
 const SET_30TH_CLASSIC_COLLECTION = Object.freeze({
   id: "30th-c",
+  inventoryProtocol: "f09",
   name: "30th Classic Collection",
   setCode: "30CC",
   series: "Mega Evolution",
@@ -8,7 +9,7 @@ const SET_30TH_CLASSIC_COLLECTION = Object.freeze({
   denominator: 30,
   maxCard: 30,
   imageSet: null,
-  scriptUrl: "https://script.google.com/a/macros/ikns.edu.bh/s/AKfycbxzaDPrnUX_a8P7UXxAQ-lWCCbJ9RG_kiXzvUfERWk41cCDhdY5yIr8S1PK9CAD10vv/exec",
+  scriptUrl: MEGA_INVENTORY_SCRIPT_URL,
   inventorySetIdParam: true,
   variants: ["Normal","Reverse Holo","Holo","Other"],
   dynamicVariants: false,

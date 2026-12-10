@@ -1,5 +1,6 @@
 const PITCH_BLACK = Object.freeze({
   id: "pitch-black",
+  inventoryProtocol: "f09",
   name: "Pitch Black",
   setCode: "PBL",
   series: "Mega Evolution",
@@ -8,7 +9,7 @@ const PITCH_BLACK = Object.freeze({
   denominator: 84,
   maxCard: 120,
   imageSet: null,
-  scriptUrl: "https://script.google.com/a/macros/ikns.edu.bh/s/AKfycbxzaDPrnUX_a8P7UXxAQ-lWCCbJ9RG_kiXzvUfERWk41cCDhdY5yIr8S1PK9CAD10vv/exec",
+  scriptUrl: MEGA_INVENTORY_SCRIPT_URL,
   inventorySetIdParam: true,
   variants: ["Normal","Reverse Holo","Holo","Other"],
   dynamicVariants: false,

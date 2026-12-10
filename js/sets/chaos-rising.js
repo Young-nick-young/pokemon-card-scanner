@@ -1,5 +1,6 @@
 const CHAOS_RISING = Object.freeze({
   id: "chaos-rising",
+  inventoryProtocol: "f09",
   name: "Chaos Rising",
   setCode: "CRI",
   series: "Mega Evolution",
@@ -8,7 +9,7 @@ const CHAOS_RISING = Object.freeze({
   denominator: 86,
   maxCard: 122,
   imageSet: null,
-  scriptUrl: "https://script.google.com/a/macros/ikns.edu.bh/s/AKfycbxzaDPrnUX_a8P7UXxAQ-lWCCbJ9RG_kiXzvUfERWk41cCDhdY5yIr8S1PK9CAD10vv/exec",
+  scriptUrl: MEGA_INVENTORY_SCRIPT_URL,
   inventorySetIdParam: true,
   variants: ["Normal","Reverse Holo","Holo","Other"],
   dynamicVariants: false,

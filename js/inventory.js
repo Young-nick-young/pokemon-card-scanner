@@ -59,77 +59,6 @@ function receiveCards(data){
 
 
 
-function loadSheetData(){
-
-  if(
-    !ACTIVE_SET ||
-    !ACTIVE_SET.scriptUrl
-  ){
-
-    sheetReady = false;
-
-    sheetStatus.textContent =
-      "Google Sheet not configured for this set";
-
-    console.error(
-      "No scriptUrl configured for:",
-      ACTIVE_SET
-    );
-
-    updateScanButton();
-
-    return;
-
-  }
-
-
-  const oldScript =
-    document.getElementById(
-      "sheetJsonp"
-    );
-
-  if(oldScript){
-    oldScript.remove();
-  }
-
-
-  const script =
-    document.createElement(
-      "script"
-    );
-
-  script.id =
-    "sheetJsonp";
-
-
-  script.src =
-    ACTIVE_SET.scriptUrl +
-    "?api=cards" +
-    "&callback=receiveCards" +
-    "&_=" +
-    Date.now();
-
-
-  script.onerror = ()=>{
-
-    sheetReady = false;
-
-    sheetStatus.textContent =
-      "Google Sheet connection failed";
-
-    updateScanButton();
-
-  };
-
-
-  document.body.appendChild(
-    script
-  );
-
-}
-
-
-
 /* =====================================================
    BULK ADD STATE
 ===================================================== */
@@ -181,8 +110,7 @@ const inventoryAddToast =
 
 // F09 protocol marker is not a secret or an authentication credential.
 function usesF09InventoryProtocol(setId){
-  return ["mega-evolution","phantasmal-flames","perfect-order",
-    "chaos-rising","pitch-black","delta-reign","30th-celebration","30th-c"].includes(setId);
+  return window.SetRegistry.get(setId)?.inventoryProtocol === "f09";
 }
 
 const F09_PENDING_WRITE_KEY = "pokemon-scanner-f09-pending-v1";
@@ -782,7 +710,7 @@ function sendQuantityRequest(
         );
 
 
-      if(writeTarget.setId === "mega-evolution-promos" || usesF09InventoryProtocol(writeTarget.setId)){parameters.set("undoOf",String(writeTarget.undoOf||""));}
+      if(window.SetRegistry.get(writeTarget.setId)?.inventoryProtocol === "mep" || usesF09InventoryProtocol(writeTarget.setId)){parameters.set("undoOf",String(writeTarget.undoOf||""));}
       parameters.set("api",api);
       script.src =
         endpoint +
@@ -1556,7 +1484,7 @@ async function undoLastAdd(){
   try{
 
     await addQuantity(
-      ((["mega-evolution-promos","ascended-heroes"].includes(itemToUndo.writeTarget?.setId) || usesF09InventoryProtocol(itemToUndo.writeTarget?.setId)) ? {...itemToUndo.writeTarget,undoOf:itemToUndo.transactionId} : itemToUndo.writeTarget) ||
+      ((["mep","asc","f09"].includes(window.SetRegistry.get(itemToUndo.writeTarget?.setId)?.inventoryProtocol)) ? {...itemToUndo.writeTarget,undoOf:itemToUndo.transactionId} : itemToUndo.writeTarget) ||
         window
           .InventoryRequestContract
           .createLegacyWriteTarget(

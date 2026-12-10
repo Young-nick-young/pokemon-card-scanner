@@ -1,5 +1,6 @@
 const MEGA_EVOLUTION = Object.freeze({
   id: "mega-evolution",
+  inventoryProtocol: "f09",
   name: "Mega Evolution",
   setCode: "MEG",
   series: "Mega Evolution",
@@ -8,7 +9,7 @@ const MEGA_EVOLUTION = Object.freeze({
   denominator: 132,
   maxCard: 188,
   imageSet: null,
-  scriptUrl: "https://script.google.com/a/macros/ikns.edu.bh/s/AKfycbxzaDPrnUX_a8P7UXxAQ-lWCCbJ9RG_kiXzvUfERWk41cCDhdY5yIr8S1PK9CAD10vv/exec",
+  scriptUrl: MEGA_INVENTORY_SCRIPT_URL,
   inventorySetIdParam: true,
   variants: ["Normal","Reverse Holo","Holo","Other"],
   dynamicVariants: false,

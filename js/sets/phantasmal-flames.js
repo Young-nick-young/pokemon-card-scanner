@@ -1,5 +1,6 @@
 const PHANTASMAL_FLAMES = Object.freeze({
   id: "phantasmal-flames",
+  inventoryProtocol: "f09",
   name: "Phantasmal Flames",
   setCode: "PFL",
   series: "Mega Evolution",
@@ -8,7 +9,7 @@ const PHANTASMAL_FLAMES = Object.freeze({
   denominator: 94,
   maxCard: 130,
   imageSet: null,
-  scriptUrl: "https://script.google.com/a/macros/ikns.edu.bh/s/AKfycbxzaDPrnUX_a8P7UXxAQ-lWCCbJ9RG_kiXzvUfERWk41cCDhdY5yIr8S1PK9CAD10vv/exec",
+  scriptUrl: MEGA_INVENTORY_SCRIPT_URL,
   inventorySetIdParam: true,
   variants: ["Normal","Reverse Holo","Holo","Other"],
   dynamicVariants: false,

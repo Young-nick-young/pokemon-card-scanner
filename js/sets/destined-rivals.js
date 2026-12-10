@@ -1,5 +1,6 @@
 const DESTINED_RIVALS = {
   id: "destined-rivals",
+  inventoryProtocol: "legacy",
   name: "Destined Rivals",
   setCode: "DRI",
   series: "Scarlet & Violet",

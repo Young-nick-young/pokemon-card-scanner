@@ -1,5 +1,6 @@
 const DELTA_REIGN = Object.freeze({
   id: "delta-reign",
+  inventoryProtocol: "f09",
   name: "Delta Reign",
   setCode: "DLR",
   series: "Mega Evolution",
@@ -8,7 +9,7 @@ const DELTA_REIGN = Object.freeze({
   denominator: 103,
   maxCard: 141,
   imageSet: null,
-  scriptUrl: "https://script.google.com/a/macros/ikns.edu.bh/s/AKfycbxzaDPrnUX_a8P7UXxAQ-lWCCbJ9RG_kiXzvUfERWk41cCDhdY5yIr8S1PK9CAD10vv/exec",
+  scriptUrl: MEGA_INVENTORY_SCRIPT_URL,
   inventorySetIdParam: true,
   variants: ["Normal", "Reverse Holo", "Holo", "Other"],
   dynamicVariants: false,
