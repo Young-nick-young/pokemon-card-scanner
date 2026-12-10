@@ -297,6 +297,7 @@ async function checkF09PendingOnStartup(){
   if(!raw) return false;
   f09RecoveryInProgress=true;
   try{
+    updateConfirmAddButton();
     const p=parseF09Pending(raw);
     const unchanged=()=>window.localStorage.getItem(F09_PENDING_WRITE_KEY)===raw;
     const lookup=async()=>{
@@ -324,7 +325,7 @@ async function checkF09PendingOnStartup(){
   }catch(e){
     window.alert("Inventory recovery stopped safely: "+String(e.message||e).slice(0,220)+"\nThe pending record is retained. Do not clear scanner data.");
     return false;
-  }finally{f09RecoveryInProgress=false;}
+  }finally{f09RecoveryInProgress=false;updateConfirmAddButton();}
 }
 
 function createTransactionId(){
@@ -489,7 +490,7 @@ function updateConfirmAddButton(){
         !canonicalInventory &&
         !selectedInventoryRow
       ) ||
-      inventoryWriteInProgress
+      inventoryWriteInProgress || f09RecoveryInProgress
     );
 
 }
@@ -1047,7 +1048,7 @@ async function confirmInventoryAdd(){
 
 
   if(
-    inventoryWriteInProgress ||
+    inventoryWriteInProgress || f09RecoveryInProgress ||
     !currentCard ||
     !selectedInventoryVariant ||
     (
@@ -1512,7 +1513,7 @@ async function undoLastAdd(){
 
   if(
     !lastAdd ||
-    inventoryWriteInProgress
+    inventoryWriteInProgress || f09RecoveryInProgress
   ){
     return;
   }
