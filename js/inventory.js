@@ -253,35 +253,76 @@ function showF09PendingDetails(){
   if(detail) window.alert("Pending inventory update (read only). Screenshot this message. Do not retry yet.\n\n"+detail);
 }
 
-// One-time reconciliation of the independently verified committed Undo.
-// Only its exact fingerprint and transaction ID hash can be acknowledged.
-// No network request, quantity change or journal mutation.
-async function acknowledgeVerifiedF09Undo(){
+// General standard-set recovery: exact journal status, then explicit same-ID
+// retry only when no record exists. No automatic discard or replay.
+let f09RecoveryInProgress=false;
+function parseF09Pending(raw){
+  const p=JSON.parse(raw), f=JSON.parse(p.fingerprint);
+  const validId=v=>typeof v==="string"&&/^f09-[A-Za-z0-9_-]{16,124}$/.test(v);
+  if(!Array.isArray(f)||f.length!==6||!usesF09InventoryProtocol(f[0])||
+     f[1]!=="canonical"||typeof f[2]!=="string"||!/^[a-z0-9]+-\d{3}$/.test(f[2])||
+     !["normal","reverse","reverse-holo","holo","other"].includes(f[3])||
+     !Number.isSafeInteger(f[4])||!f[4]||Math.abs(f[4])>999||
+     !validId(p.transactionId)||(f[4]<0?!validId(f[5]):f[5]!=="")) throw Error("Pending record needs manual review.");
+  const config=window.SetRegistry.get(f[0]);
+  if(!config||config.id!==f[0]||typeof config.scriptUrl!=="string"||
+     !/^https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+\/)?s\/[^/]+\/exec$/.test(config.scriptUrl))
+    throw Error("Pending set endpoint unavailable.");
+  return {target:{mode:"canonical",setId:f[0],cardId:f[2],variantId:f[3],undoOf:f[5]},delta:f[4],tx:p.transactionId,endpoint:config.scriptUrl};
+}
+function matchesF09Receipt(p,r){
+  const canonical=v=>v==="reverse"?"reverse-holo":v;
+  return !!r&&r.protocol==="f09-status-v1"&&["COMMITTED","NOT_RECORDED"].includes(r.state)&&
+    r.setId===p.target.setId&&r.cardId===p.target.cardId&&r.variantId===canonical(p.target.variantId)&&
+    r.quantityDelta===p.delta&&r.transactionId===p.tx&&r.undoOf===p.target.undoOf&&
+    typeof r.alreadyUndone==="boolean"&&(!r.alreadyUndone||r.state==="COMMITTED"&&p.delta>0);
+}
+function reconcileF09Session(p,r){
+  // Session-only Undo is restored only on the selected set and never for an
+  // already-undone Add. A matching recovered Undo removes its stale button.
+  if(p.delta<0){
+    if(lastAdd&&lastAdd.transactionId===p.target.undoOf&&lastAdd.writeTarget?.setId===p.target.setId){
+      lastAdd=null;sessionCount=Math.max(0,sessionCount+p.delta);
+      sessionCountElement.textContent=sessionCount;undoButton.disabled=true;
+    }
+  }else if(ACTIVE_SET?.id===p.target.setId&&!r.alreadyUndone&&lastAdd?.transactionId!==p.tx){
+    lastAdd={row:null,variant:p.target.variantId,quantity:p.delta,transactionId:p.tx,writeTarget:p.target};
+    // Positive writes must not carry an undoOf other than empty.
+    sessionCount+=p.delta;sessionCountElement.textContent=sessionCount;undoButton.disabled=false;
+  }
+}
+async function checkF09PendingOnStartup(){
+  if(f09RecoveryInProgress||inventoryWriteInProgress) return false;
   const raw=window.localStorage.getItem(F09_PENDING_WRITE_KEY);
   if(!raw) return false;
-  try{
-    const p=JSON.parse(raw);
-    if(typeof p.fingerprint!=="string" || typeof p.transactionId!=="string") return false;
-    const bytes=new TextEncoder().encode(JSON.stringify([p.fingerprint,p.transactionId]));
-    const digest=await window.crypto.subtle.digest("SHA-256",bytes);
-    const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
-    if(hash!=="5526820ec11a7e15e15ab1bb52d8d718246ef6904d7ea16d14fff3566964b73a") return false;
-    if(window.localStorage.getItem(F09_PENDING_WRITE_KEY)!==raw) return false;
-    if(!window.confirm("Your 30th Celebration Undo is already recorded and your quantity is correct. Remove only this confirmed pending record from the phone? No cards will be added or removed.")) return false;
-    if(window.localStorage.getItem(F09_PENDING_WRITE_KEY)!==raw) return false;
-    window.localStorage.removeItem(F09_PENDING_WRITE_KEY);
-    window.alert("Confirmed transaction reconciled. You can continue testing.");
-    return true;
-  }catch(e){return false;}
-}
-// Recovery must run on a blocked Add/Undo as well as a fresh page load.
-let f09RecoveryInProgress=false;
-async function checkF09PendingOnStartup(){
-  if(f09RecoveryInProgress) return false;
   f09RecoveryInProgress=true;
   try{
-    if(await acknowledgeVerifiedF09Undo()) return true;
-    showF09PendingDetails();
+    const p=parseF09Pending(raw);
+    const unchanged=()=>window.localStorage.getItem(F09_PENDING_WRITE_KEY)===raw;
+    const lookup=async()=>{
+      const r=await sendQuantityRequest(p.target,p.delta,p.tx,p.endpoint,"transactionStatus");
+      if(!matchesF09Receipt(p,r)) throw Error("Unverified transaction status.");
+      return r;
+    };
+    let r=await lookup();
+    if(!unchanged()) throw Error("Pending record changed.");
+    const label=p.target.setId+" / "+p.target.cardId+" / "+p.target.variantId+" / "+(p.delta>0?"+":"")+p.delta;
+    if(r.state==="NOT_RECORDED"){
+      if(!window.confirm("Previous inventory update has no committed record yet:\n"+label+"\nRetry only that exact transaction using its original ID? This may complete the original update. Cancel keeps it pending.")) return false;
+      if(!unchanged()) throw Error("Pending record changed.");
+      // A delayed first request is still safe: existing server replay protection
+      // serializes the identical payload and ID. Never use a new ID.
+      await sendQuantityRequest(p.target,p.delta,p.tx,p.endpoint,"changeQuantity");
+      r=await lookup();
+      if(!unchanged()||r.state!=="COMMITTED") throw Error("Original transaction still unconfirmed.");
+    }else if(!window.confirm("Previous inventory update is already committed:\n"+label+"\nAcknowledge it without changing inventory?")) return false;
+    if(!unchanged()||r.state!=="COMMITTED") throw Error("Pending record changed.");
+    window.localStorage.removeItem(F09_PENDING_WRITE_KEY);
+    reconcileF09Session(p,r);
+    window.alert("Previous inventory update confirmed. Scan your next card; do not repeat the completed operation.");
+    return true;
+  }catch(e){
+    window.alert("Inventory recovery stopped safely: "+String(e.message||e).slice(0,220)+"\nThe pending record is retained. Do not clear scanner data.");
     return false;
   }finally{f09RecoveryInProgress=false;}
 }
@@ -550,7 +591,9 @@ function showInventoryToast(
 function sendQuantityRequest(
   writeTarget,
   change,
-  transactionId
+  transactionId,
+  endpoint = ACTIVE_SET.scriptUrl,
+  api = "changeQuantity"
 ){
 
   return new Promise(
@@ -739,8 +782,9 @@ function sendQuantityRequest(
 
 
       if(writeTarget.setId === "mega-evolution-promos" || usesF09InventoryProtocol(writeTarget.setId)){parameters.set("undoOf",String(writeTarget.undoOf||""));}
+      parameters.set("api",api);
       script.src =
-        ACTIVE_SET.scriptUrl +
+        endpoint +
         "?" +
         parameters.toString();
 
@@ -784,6 +828,7 @@ async function addQuantity(
     Every retry must reuse this exact ID.
   */
 
+  if(f09RecoveryInProgress) throw new Error("Inventory recovery in progress.");
   const writeSetId=ACTIVE_SET.id;
   const safeTransactionId=prepareF09Write(writeSetId,writeTarget,change,transactionId || createTransactionId());
 
@@ -1270,7 +1315,9 @@ async function confirmInventoryAdd(){
     status.textContent =
       describeF09WriteFailure(error);
     if(await checkF09PendingOnStartup()){
-      status.textContent = "Previous Undo confirmed. Tap Add again to continue.";
+      status.textContent = "Previous inventory update confirmed. Scan next card.";
+      resetInventoryAddControls();
+      resetForNextCard();
       updateConfirmAddButton();
       return;
     }
@@ -1581,7 +1628,9 @@ async function undoLastAdd(){
     status.textContent =
       describeF09WriteFailure(error);
     if(await checkF09PendingOnStartup()){
-      status.textContent = "Previous Undo confirmed. Tap Add again to continue.";
+      status.textContent = "Previous inventory update confirmed. Scan next card.";
+      resetInventoryAddControls();
+      resetForNextCard();
       updateConfirmAddButton();
       return;
     }
