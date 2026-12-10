@@ -1,0 +1,17 @@
+name: V21 scanner recovery tests
+on:
+  push:
+    branches: [staging/foundation-v21-recovery-test]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --check js/inventory.js
+      - run: node --test tests/foundation-v21-recovery.test.js
