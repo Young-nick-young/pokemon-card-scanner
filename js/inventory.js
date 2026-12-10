@@ -1651,11 +1651,12 @@ async function undoLastAdd(){
    INITIAL QUANTITY STATE
 ===================================================== */
 
-setInventoryQuantity(
-  1
-);
+// inventory.js loads before app.js (which declares ACTIVE_SET).
+// Defer the initial render until the later classic scripts have executed.
+window.addEventListener('DOMContentLoaded',()=>{
+  setInventoryQuantity(1);
+  updateConfirmAddButton();
+});
 
-updateConfirmAddButton();
-
-// Show retained pending details on reopening without sending a write.
+// Register recovery immediately; pageshow runs after app.js initializes.
 window.addEventListener('pageshow',checkF09PendingOnStartup);
