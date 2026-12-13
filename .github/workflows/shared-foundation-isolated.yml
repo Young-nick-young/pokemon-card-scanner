@@ -1,0 +1,19 @@
+name: Shared foundation frontend regression
+on:
+  push:
+    branches:
+      - staging/shared-foundation-20261213
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: find js -name '*.js' -print0 | xargs -0 -n1 node --check
+      - run: node --check service-worker.js
+      - run: node tests/shared-foundation.js
