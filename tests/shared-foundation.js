@@ -19,7 +19,7 @@ async function startup(id,adapterOk,ready){
 }
 async function scanWrongSet(){
   let shown=0;
-  const ctx={ACTIVE_SET:{id:"perfect-order"},RECOGNIZER_URL:"https://fixture.invalid",scanning:false,cameraReady:true,recognizerReady:true,
+  const ctx={ACTIVE_SET:{id:"perfect-order"},RECOGNIZER_URL:"https://fixture.invalid",scanning:false,cameraReady:true,recognizerReady:true,inventoryWriteInProgress:false,f09RecoveryInProgress:false,
     status:{},hideResult(){},updateScanButton(){},captureGuide:async()=>new Blob(["image"]),FormData,AbortController,
     setTimeout:()=>1,clearTimeout(){},console:{error(){}},fetch:async()=>({ok:true,json:async()=>({requested_set:"pitch-black",status:"matched",confident:true,best_match:{number:1}})}),
     currentMatches:[],cardMap:{1:{}},showCard(){shown++},showCandidates(){shown++}};
