@@ -71,6 +71,7 @@ async function scanCard(){
 
   if(
     scanning ||
+    (ACTIVE_SET.id !== "destined-rivals" && (inventoryWriteInProgress || f09RecoveryInProgress)) ||
     !cameraReady ||
     !recognizerReady
   ){
