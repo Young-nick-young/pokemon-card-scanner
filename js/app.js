@@ -522,8 +522,9 @@ function renderVariantButtons(card){
 
 function showCard(card){
 
-  if(ACTIVE_SET.id === "mega-evolution-promos"){
-    if(inventoryWriteInProgress) return;
+  if(ACTIVE_SET.id !== "destined-rivals"){
+    if(inventoryWriteInProgress || f09RecoveryInProgress) return;
+    // A variant selection belongs to one displayed card, not the next card.
     resetInventoryAddControls();
   }
 
@@ -758,6 +759,7 @@ function showCandidates(){
 
 function hideResult(){
 
+  if(ACTIVE_SET.id !== "destined-rivals") resetInventoryAddControls();
   currentCard = null;
 
   resultPanel.style.display =
@@ -809,6 +811,7 @@ function resetForNextCard(){
 
 function manualFind(){
 
+  if(ACTIVE_SET.id !== "destined-rivals" && (inventoryWriteInProgress || f09RecoveryInProgress || scanning)) return;
   const number =
     Number(
       manualNumber.value
@@ -855,6 +858,10 @@ wrongButton.addEventListener(
   "click",
   ()=>{
 
+    if(ACTIVE_SET.id !== "destined-rivals") {
+      if(inventoryWriteInProgress || f09RecoveryInProgress || scanning) return;
+      resetInventoryAddControls();
+    }
     currentCard = null;
 
     showCandidates();
