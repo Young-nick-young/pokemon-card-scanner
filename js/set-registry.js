@@ -29,6 +29,18 @@
       );
     }
 
+    // Preserve all existing legacy registrations. Shared blocks are resolved
+    // by exact endpoint or explicit ID, never by the display series/title.
+    if(setConfig.inventoryProtocol !== "legacy" && root.InventoryBlockRegistry){
+      const block = setConfig.inventoryBlockId
+        ? root.InventoryBlockRegistry.get(setConfig.inventoryBlockId)
+        : root.InventoryBlockRegistry.byEndpoint(setConfig.scriptUrl);
+      if(setConfig.inventoryBlockId && !block) throw new Error("Unknown inventory block: "+setConfig.inventoryBlockId);
+      if(block){
+        if(setConfig.scriptUrl && setConfig.scriptUrl!==block.scriptUrl) throw new Error("Inventory block endpoint mismatch: "+id);
+        setConfig=Object.freeze({...setConfig,inventoryBlockId:block.id,scriptUrl:block.scriptUrl});
+      }
+    }
     sets.set(id,setConfig);
     return setConfig;
   }
