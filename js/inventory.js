@@ -130,6 +130,7 @@ function prepareF09Write(setId,writeTarget,change,transactionId){
   if(existing){
     const pending = JSON.parse(existing);
     if(pending.fingerprint !== fingerprint ||
+       (pending.endpoint!==undefined && pending.endpoint!==window.SetRegistry.get(setId)?.scriptUrl) ||
        !/^f09-[A-Za-z0-9_-]{16,124}$/.test(pending.transactionId)){
       throw new Error("Unconfirmed inventory update: check the previous transaction before adding another card.");
     }
@@ -138,13 +139,20 @@ function prepareF09Write(setId,writeTarget,change,transactionId){
     }
     return pending.transactionId;
   }
-  window.localStorage.setItem(F09_PENDING_WRITE_KEY,JSON.stringify({fingerprint,transactionId}));
+  const config=window.SetRegistry.get(setId);
+  if(!config?.scriptUrl) throw Error("Inventory endpoint unavailable.");
+  window.localStorage.setItem(F09_PENDING_WRITE_KEY,JSON.stringify({fingerprint,transactionId,endpoint:config.scriptUrl}));
   return transactionId;
 }
 
-function completeF09Write(setId,transactionId,result){
+function completeF09Write(setId,transactionId,result,target,delta){
   if(!usesF09InventoryProtocol(setId)) return;
-  if(!result || result.transactionId !== transactionId){
+  const variant=target.variantId==="reverse"?"reverse-holo":target.variantId;
+  if(!result || result.transactionId!==transactionId || result.setId!==setId ||
+     result.cardId!==target.cardId || result.variantId!==variant || result.quantityDelta!==delta ||
+     !Number.isSafeInteger(result.previousQuantity) || !Number.isSafeInteger(result.newQuantity) ||
+     result.previousQuantity<0 || result.newQuantity<0 || result.newQuantity-result.previousQuantity!==delta ||
+     typeof result.duplicate!=="boolean" || result.duplicateProtected!==true){
     throw new Error("Unconfirmed inventory transaction response.");
   }
   const pending=JSON.parse(window.localStorage.getItem(F09_PENDING_WRITE_KEY)||"null");
@@ -196,6 +204,9 @@ function parseF09Pending(raw){
   if(!config||config.id!==f[0]||typeof config.scriptUrl!=="string"||
      !/^https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+\/)?s\/[^/]+\/exec$/.test(config.scriptUrl))
     throw Error("Pending set endpoint unavailable.");
+  if(p.endpoint!==undefined && p.endpoint!==config.scriptUrl) throw Error("Pending transaction endpoint changed.");
+  if(p.endpoint===undefined && config.inventoryBlockId && config.inventoryBlockId!=="mega-evolution")
+    throw Error("Legacy pending record has no verified endpoint.");
   return {target:{mode:"canonical",setId:f[0],cardId:f[2],variantId:f[3],undoOf:f[5]},delta:f[4],tx:p.transactionId,endpoint:config.scriptUrl};
 }
 function matchesF09Receipt(p,r){
@@ -219,7 +230,19 @@ function reconcileF09Session(p,r){
     sessionCount+=p.delta;sessionCountElement.textContent=sessionCount;undoButton.disabled=false;
   }
 }
+// Web Locks serialize cooperating same-origin browser tabs; the server journal
+// remains the authority across devices and browsers without Web Locks.
+async function withSharedInventoryBrowserLock_(operation, onBusy){
+  if(typeof navigator!=="undefined" && navigator.locks?.request){
+    return navigator.locks.request("pokemon-shared-inventory-write",{mode:"exclusive",ifAvailable:true},
+      lock=>lock?operation():onBusy());
+  }
+  return operation();
+}
 async function checkF09PendingOnStartup(){
+  return withSharedInventoryBrowserLock_(()=>checkF09PendingUnlocked_(),()=>false);
+}
+async function checkF09PendingUnlocked_(){
   if(f09RecoveryInProgress||inventoryWriteInProgress) return false;
   const raw=window.localStorage.getItem(F09_PENDING_WRITE_KEY);
   if(!raw) return false;
@@ -733,7 +756,12 @@ function sendQuantityRequest(
    SAFE SHEET WRITE WITH RETRY
 ===================================================== */
 
-async function addQuantity(
+async function addQuantity(writeTarget,change=1,transactionId=null){
+  if(ACTIVE_SET.id==="destined-rivals") return addQuantityUnlocked_(writeTarget,change,transactionId);
+  return withSharedInventoryBrowserLock_(()=>addQuantityUnlocked_(writeTarget,change,transactionId),
+    ()=>{throw Error("Inventory update active in another scanner tab.");});
+}
+async function addQuantityUnlocked_(
   writeTarget,
   change = 1,
   transactionId = null
@@ -759,6 +787,9 @@ async function addQuantity(
 
   if(f09RecoveryInProgress) throw new Error("Inventory recovery in progress.");
   const writeSetId=ACTIVE_SET.id;
+  if(writeSetId!=="destined-rivals" && !usesF09InventoryProtocol(writeSetId) &&
+     window.localStorage.getItem(F09_PENDING_WRITE_KEY))
+    throw Error("Resolve the previous shared inventory transaction before another update.");
   const safeTransactionId=prepareF09Write(writeSetId,writeTarget,change,transactionId || createTransactionId());
 
 
@@ -810,7 +841,7 @@ async function addQuantity(
         );
 
 
-      completeF09Write(writeSetId,safeTransactionId,result);
+      completeF09Write(writeSetId,safeTransactionId,result,writeTarget,change);
       return usesF09InventoryProtocol(writeSetId) ? {...result,transactionId:safeTransactionId} : result;
 
 
