@@ -913,30 +913,30 @@ async function initialize(){
     "Starting scanner...";
 
 
-  const schemaPromise =
-    loadActiveSetSchemaAdapter()
-      .then(result=>{
-
-        loadSheetData();
-
-        return result;
-
-      });
-
-
-  const cameraPromise =
-    startCamera();
-
-
-  const recognizerPromise =
-    checkRecognizer();
-
-
-  await Promise.all([
-    schemaPromise,
-    cameraPromise,
-    recognizerPromise
-  ]);
+  const cameraPromise = startCamera();
+  // Keep the separate legacy DRI startup behavior unchanged.
+  if (ACTIVE_SET.id === "destined-rivals") {
+    const schemaPromise = loadActiveSetSchemaAdapter().then(result => {
+      loadSheetData();
+      return result;
+    });
+    await Promise.all([schemaPromise, cameraPromise, checkRecognizer()]);
+  } else {
+    // A fresh Schema package comes from the same recognizer service.
+    // A successful package load establishes service reachability, so avoid
+    // a redundant status call. Never treat it as a loaded SIFT library.
+    const cataloguePromise = (async () => {
+      await loadActiveSetSchemaAdapter();
+      await loadSheetData();
+      if (getActiveSetSchemaAdapter() && sheetReady) {
+        recognizerReady = true;
+        status.textContent = "Ready to scan";
+      } else {
+        await checkRecognizer();
+      }
+    })();
+    await Promise.all([cataloguePromise, cameraPromise]);
+  }
 
 
   console.log(
