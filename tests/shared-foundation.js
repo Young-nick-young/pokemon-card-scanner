@@ -43,11 +43,48 @@ async function cacheTests(){
     assert.equal(!!result,handled);if(result)assert.equal((await result).fixture,true);
   }
 }
+async function inventoryTests(){
+  const registrySource=fs.readFileSync("js/set-registry.js","utf8"),configSource=fs.readFileSync("js/config.js","utf8");
+  const local=new Map(),storage={getItem:k=>local.get(k)??null,setItem:(k,v)=>local.set(k,v),removeItem:k=>local.delete(k)};
+  const ctx={window:{},localStorage:storage,console,confirm:()=>true};
+  ctx.window.localStorage=storage;ctx.window.confirm=()=>true;
+  vm.createContext(ctx);vm.runInContext(configSource+"\n"+registrySource,ctx);
+  const setFiles=fs.readdirSync("js/sets").filter(p=>p.endsWith(".js"));
+  // The browser resolves window properties as globals. Explicitly mirror them in VM.
+  ctx.SetRegistry=ctx.window.SetRegistry;
+  for(const file of setFiles)vm.runInContext(fs.readFileSync("js/sets/"+file,"utf8"),ctx);
+  const sets=ctx.window.SetRegistry.getAll();
+  assert.equal(sets.length,11);
+  assert.equal(sets.filter(s=>s.inventoryBlockId==="mega-evolution").length,10);
+  assert.equal(ctx.window.SetRegistry.get("destined-rivals").inventoryBlockId,undefined);
+  assert.throws(()=>ctx.window.SetRegistry.register({id:"bad",name:"Bad",series:"Fixture",setCode:"BAD",inventoryProtocol:"f09",inventoryBlockId:"missing"}),/Unknown inventory block/);
+  assert.throws(()=>ctx.window.SetRegistry.register({id:"bad2",name:"Bad",series:"Fixture",setCode:"BAD",inventoryProtocol:"f09",inventoryBlockId:"mega-evolution",scriptUrl:"https://wrong.invalid"}),/endpoint mismatch/);
+  const inventory=fs.readFileSync("js/inventory.js","utf8");
+  vm.runInContext(inventory.slice(inventory.indexOf("function usesF09InventoryProtocol"),inventory.indexOf("function createTransactionId")),ctx);
+  const tx="f09-abcdefghijklmnop",target={mode:"canonical",setId:"perfect-order",cardId:"por-001",variantId:"reverse"};
+  const key="pokemon-scanner-f09-pending-v1";
+  assert.equal(ctx.prepareF09Write("perfect-order",target,1,tx),tx);
+  const pending=JSON.parse(storage.getItem(key));
+  assert.equal(pending.endpoint,ctx.window.SetRegistry.get("perfect-order").scriptUrl);
+  const good={transactionId:tx,setId:"perfect-order",cardId:"por-001",variantId:"reverse-holo",quantityDelta:1,previousQuantity:0,newQuantity:1,duplicate:false,duplicateProtected:true};
+  for(const wrong of [{setId:"pitch-black"},{cardId:"por-002"},{variantId:"holo"},{quantityDelta:2},{newQuantity:2},{duplicateProtected:false}]){
+    assert.throws(()=>ctx.completeF09Write("perfect-order",tx,{...good,...wrong},target,1),/Unconfirmed/);
+    assert.notEqual(storage.getItem(key),null);
+  }
+  assert.throws(()=>ctx.parseF09Pending(JSON.stringify({...pending,endpoint:"https://wrong.invalid"})),/endpoint changed/);
+  assert.equal(ctx.parseF09Pending(JSON.stringify(pending)).target.cardId,"por-001");
+  ctx.completeF09Write("perfect-order",tx,good,target,1);assert.equal(storage.getItem(key),null);
+  let ran=0,busy=0;
+  ctx.navigator={locks:{request:async(name,opts,fn)=>{assert.equal(name,"pokemon-shared-inventory-write");assert.equal(opts.ifAvailable,true);return fn(null)}}};
+  await ctx.withSharedInventoryBrowserLock_(()=>ran++,()=>busy++);assert.equal(ran,0);assert.equal(busy,1);
+  ctx.navigator.locks.request=async(name,opts,fn)=>fn({});
+  await ctx.withSharedInventoryBrowserLock_(()=>ran++,()=>busy++);assert.equal(ran,1);assert.equal(busy,1);
+}
 (async()=>{
   assert.deepEqual(await startup("perfect-order",true,true),{schema:1,catalogue:1,camera:1,status:0});
   assert.deepEqual(await startup("perfect-order",false,false),{schema:1,catalogue:1,camera:1,status:1});
   assert.deepEqual(await startup("ascended-heroes",false,false),{schema:1,catalogue:1,camera:1,status:1});
   assert.deepEqual(await startup("destined-rivals",true,true),{schema:1,catalogue:1,camera:1,status:1});
-  await scanWrongSet();await cacheTests();
-  console.log("PASS: startup paths, wrong-set guard, exact static cache, live-request bypass");
+  await scanWrongSet();await cacheTests();await inventoryTests();
+  console.log("PASS: startup paths, wrong-set guard, exact static cache, live-request bypass, block binding and transaction receipts");
 })().catch(e=>{console.error(e);process.exitCode=1});
