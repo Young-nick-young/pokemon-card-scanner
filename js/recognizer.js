@@ -220,6 +220,10 @@ async function scanCard(){
       await response.json();
 
 
+    if (ACTIVE_SET.id !== "destined-rivals" && result.requested_set !== ACTIVE_SET.id) {
+      throw new Error("Recognition response does not match the selected set.");
+    }
+
     currentMatches =
       result.top_matches || [];
 
